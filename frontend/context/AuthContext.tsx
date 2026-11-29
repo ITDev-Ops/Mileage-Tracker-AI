@@ -3,6 +3,7 @@ import { Platform, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as WebBrowser from 'expo-web-browser';
 import * as AuthSession from 'expo-auth-session';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { API } from '../services/api';
 
 // Complete any pending web-based auth sessions
@@ -225,13 +226,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     authLog('loginWithGoogle: Starting Google OAuth flow...');
     try {
-      const redirectUri = AuthSession.makeRedirectUri({
-        scheme: 'mileagetracker',
-        preferLocalhost: true,
-      });
+      const isExpoGo = Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
+      // In Expo Go, use the registered Expo Auth Proxy; in standalone/bare, use native scheme with path
+      const redirectUri = isExpoGo
+        ? 'https://auth.expo.io/@multisystems/mileage-tracker-ai'
+        : AuthSession.makeRedirectUri({
+            scheme: 'mileagetracker',
+            path: 'auth',
+            preferLocalhost: true,
+          });
       authLog('loginWithGoogle: redirectUri generated:', redirectUri);
-      console.log(`[GoogleAuth] Active Redirect URI: ${redirectUri}`);
-      console.log('[GoogleAuth] Ensure this URL is in Auth0 Dashboard -> Allowed Callback URLs');
+      console.log(`[GoogleAuth] Active Redirect URI: ${redirectUri} (isExpoGo=${isExpoGo})`);
+      console.log('[GoogleAuth] Registered in Auth0 Dashboard -> Allowed Callback URLs');
 
       const auth0Domain = process.env.EXPO_PUBLIC_AUTH0_DOMAIN || 'dev-j470s7j0sap6h6us.us.auth0.com';
       const auth0ClientId = process.env.EXPO_PUBLIC_AUTH0_CLIENT_ID || 'lDGAMwvArDFK38vWl6mH8f1HXSDJlNYb';
